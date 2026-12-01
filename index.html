@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ficha de cata · Catálogo de vinos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Federo&family=Josefin+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --papel:#eceee0; --fondo:#dfe2d0; --panel:#e4e7d4;
+    --oro:#b8923a; --verde:#4f7a4a; --verde-osc:#2f4a2c; --hoja:#5e8a4e;
+    --granate:#7a1f2b; --granate-2:#8e2238; --tinta:#2a2520; --gris:#6a6a58;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fondo);color:var(--tinta);font-family:'Josefin Sans',system-ui,sans-serif;font-size:15px;line-height:1.5;padding:24px 12px 60px}
+
+  /* hoja con doble marco */
+  .hoja{max-width:880px;margin:0 auto;background:var(--papel);border:3px solid var(--oro);border-radius:6px;position:relative;padding:22px 34px 34px}
+  .hoja::before{content:"";position:absolute;inset:8px;border:1px solid var(--verde);border-radius:3px;pointer-events:none}
+  .encabezado svg{display:block;width:100%;height:auto}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+  /* encabezados de sección */
+  .seccion{position:relative;margin-top:8px}
+  .cab{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+  .medallon{width:38px;height:38px;border-radius:50%;background:var(--verde-osc);border:3px solid var(--oro);box-shadow:0 0 0 1.5px var(--verde-osc);color:#f1ead2;font-family:Federo,serif;font-size:15px;display:flex;align-items:center;justify-content:center;flex:none}
+  .cab h2{margin:0;font-family:Federo,serif;font-weight:400;font-size:20px;letter-spacing:.14em;text-transform:uppercase;color:var(--verde-osc);white-space:nowrap}
+  .cab .linea{flex:1;height:1.5px;background:var(--verde-osc);position:relative;min-width:20px}
+  .cab .linea::after{content:"";position:absolute;right:-2px;top:50%;width:9px;height:9px;background:var(--granate);border:1.5px solid var(--verde-osc);transform:translateY(-50%) rotate(45deg)}
+  .ayuda{font-size:13px;color:var(--gris);margin:-8px 0 14px 50px}
+  .cuerpo{padding-left:50px}
+
+  .separador{display:block;width:100%;max-width:520px;height:auto;margin:22px auto 18px}
+
+  /* campos */
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 26px}
+  .full{grid-column:1/-1}
+  label.campo,.campo{display:flex;flex-direction:column;gap:4px}
+  .etiqueta{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--verde-osc)}
+  input[type=text],input[type=number],textarea{font:inherit;font-size:16px;padding:8px 2px 6px;border:0;border-bottom:1.6px solid var(--verde-osc);background:transparent;color:var(--tinta);width:100%;border-radius:0}
+  input:focus,textarea:focus{outline:none;border-bottom-color:var(--oro);box-shadow:0 2px 0 0 var(--oro)}
+  input::placeholder,textarea::placeholder{color:#9a9a86}
+  .bodega{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}
+  .anada{border-left:3px solid var(--oro);padding-left:12px}
+  .anada .etiqueta small{font-weight:400;letter-spacing:.05em;text-transform:none;color:var(--gris)}
+  .precio{position:relative}
+  .precio input{padding-left:16px}
+  .precio::after{content:"$";position:absolute;left:0;bottom:8px;font-family:Federo,serif;font-size:17px}
+  .error{color:#a3261e;font-size:13px}
+
+  /* calificación con hojas de parra */
+  .hojas{display:flex;align-items:center;gap:4px;margin-top:2px}
+  .hojas button{background:none;border:0;padding:2px;cursor:pointer;line-height:0;transition:transform .12s}
+  .hojas button:hover{transform:scale(1.12) rotate(-4deg)}
+  .hojas button:focus-visible{outline:2px solid var(--oro);outline-offset:2px;border-radius:4px}
+  .hojas svg{width:32px;height:32px}
+  .hojas .h{fill:transparent;stroke:var(--verde-osc);stroke-width:1.6}
+  .hojas button.on .h{fill:var(--hoja)}
+  .hojas small{margin-left:8px;color:var(--gris);font-size:13px}
+
+  /* opciones tipo */
+  .opciones{display:flex;flex-wrap:wrap;gap:10px}
+  .opcion{position:relative}
+  .opcion input{position:absolute;opacity:0;pointer-events:none}
+  .opcion span{display:inline-flex;align-items:center;gap:10px;padding:9px 16px 8px 13px;border:1.8px solid var(--verde-osc);background:var(--panel);font-family:Federo,serif;font-size:15px;letter-spacing:.05em;cursor:pointer;user-select:none;transition:all .12s}
+  .opcion span::before{content:"";width:10px;height:10px;border:2px solid currentColor;transform:rotate(45deg);flex:none;transition:all .12s}
+  .opcion input:checked + span{background:var(--granate);color:#f6efe0;border-color:var(--verde-osc)}
+  .opcion input:checked + span::before{background:var(--oro);border-color:#f6efe0}
+  .opcion input:focus-visible + span{outline:2px solid var(--oro);outline-offset:2px}
+
+  /* colores */
+  .colores{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:12px 6px}
+  .color{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;text-align:center;font-size:12px;letter-spacing:.03em}
+  .color input{position:absolute;opacity:0;pointer-events:none}
+  .color i{width:42px;height:42px;border-radius:50%;border:2px solid var(--verde-osc);box-shadow:0 0 0 3px var(--papel),0 0 0 4.5px var(--oro);transition:transform .12s,box-shadow .12s}
+  .color input:checked + i{transform:scale(1.08);box-shadow:0 0 0 3px var(--papel),0 0 0 6px var(--granate)}
+  .color input:checked ~ b{color:var(--granate)}
+  .color b{font-weight:600}
+  .color input:focus-visible + i{outline:2px solid var(--oro);outline-offset:6px}
+
+  /* gráficos */
+  .graficos{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grafico{background:var(--panel);border:1.8px solid var(--verde-osc);padding:12px 8px 8px;position:relative}
+  .grafico::before{content:"";position:absolute;inset:4px;border:1px solid var(--oro);pointer-events:none}
+  .grafico h3{margin:0;text-align:center;font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:600;font-size:24px;color:var(--granate)}
+  svg.radar{width:100%;height:auto;display:block;touch-action:none;cursor:crosshair;user-select:none}
+  svg.radar text{pointer-events:none}
+  svg.radar .eje.activo line{stroke:var(--granate);stroke-width:1.5}
+  .pista{font-size:13px;color:var(--gris);text-align:center;margin:0;min-height:20px}
+  .valores{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;padding:6px 10px 2px;font-size:13px}
+  .valores div{display:flex;justify-content:space-between;border-bottom:1px dashed #c9c6ad}
+  .valores b{color:var(--granate);font-weight:600}
+
+  /* barrica */
+  .switch{display:inline-flex;align-items:center;gap:12px;cursor:pointer;font-family:Federo,serif;font-size:16px}
+  .switch input{appearance:none;width:50px;height:26px;background:#c9c6ad;border:1.8px solid var(--verde-osc);position:relative;cursor:pointer;margin:0;transition:background .15s}
+  .switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;background:var(--papel);border:1.5px solid var(--verde-osc);transform:rotate(45deg);transition:left .15s}
+  .switch input:checked{background:var(--granate)}
+  .switch input:checked::after{left:27px;background:var(--oro)}
+  .switch input:focus-visible{outline:2px solid var(--oro);outline-offset:2px}
+  #opcionesBarrica{margin-top:14px}
+  #opcionesBarrica[hidden]{display:none}
+
+  /* notas */
+  textarea{min-height:170px;resize:vertical;border:1.8px solid var(--verde-osc);padding:6px 12px 6px 44px;line-height:32px;background:repeating-linear-gradient(transparent 0 31px,#c9c6ad 31px 32px) local,linear-gradient(90deg,transparent 33px,var(--oro) 33px 34.5px,transparent 34.5px) local;background-color:#f1f2e8}
+  textarea:focus{box-shadow:none;border-color:var(--oro)}
+
+  /* acciones */
+  .acciones{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:28px}
+  .btn{font-family:Federo,serif;font-size:15px;letter-spacing:.1em;text-transform:uppercase;padding:13px 24px 12px;border:2px solid var(--verde-osc);cursor:pointer;display:inline-flex;align-items:center;gap:10px;transition:all .12s}
+  .btn::before{content:"";width:8px;height:8px;background:var(--oro);border:1.5px solid currentColor;transform:rotate(45deg)}
+  .btn.primario{background:var(--granate);color:#f6efe0}
+  .btn.primario:hover{background:var(--granate-2)}
+  .btn.secundario{background:var(--panel);color:var(--verde-osc)}
+  .btn.secundario:hover{background:#d6dbc2}
+  .btn.terciario{background:transparent;border-color:transparent;color:var(--gris);font-size:13px}
+  .btn.terciario::before{display:none}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .estado{text-align:center;font-size:14px;margin:14px 0 0;min-height:22px}
+  .estado.ok{color:var(--verde-osc)}
+  .estado.mal{color:#a3261e}
+
+  .pie{text-align:center;margin-top:26px}
+  .pie svg{width:240px;height:auto}
+
+  .aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--verde-osc);color:#f6efe0;border:2px solid var(--oro);padding:11px 20px;opacity:0;transition:all .25s;pointer-events:none;font-size:14px;z-index:10}
+  .aviso.ver{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:700px){
+    .hoja{padding:16px 16px 26px}
+    .cuerpo,.ayuda{padding-left:0;margin-left:0}
+    .grid,.bodega,.graficos{grid-template-columns:1fr}
+    .cab h2{font-size:17px}
+  }
+</style>
+</head>
+<body>
+
+<!-- piezas SVG reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="hoja" d="M0 0 C-4 -4 -14 -4 -16 -12 C-12 -12 -12 -16 -15 -20 C-9 -20 -7 -24 -6 -30 C-2 -27 0 -30 0 -34 C0 -30 2 -27 6 -30 C7 -24 9 -20 15 -20 C12 -16 12 -12 16 -12 C14 -4 4 -4 0 0Z"/>
+    <g id="racimo"><circle cx="-12" cy="0" r="6"/><circle cx="0" cy="0" r="6"/><circle cx="12" cy="0" r="6"/><circle cx="-6" cy="10" r="6"/><circle cx="6" cy="10" r="6"/><circle cx="0" cy="20" r="6"/></g>
+    <path id="zarcillo" d="M0 0 c8 -3 14 5 8 11 c-4 4 -11 0 -8 -4 c2 -3 6 -1 4 2" fill="none"/>
+  </defs>
+</svg>
+
+<main class="hoja">
+  <header class="encabezado">
+    <h1 class="sr">Ficha de cata — Catálogo de vinos</h1>
+    <svg viewBox="0 0 680 250" role="img" aria-label="Arco de vid con racimos y el título Ficha de cata">
+      <g fill="none" stroke="#4f7a4a" stroke-width="3" stroke-linecap="round">
+        <path d="M58 250 C40 210 76 190 58 150 C44 118 70 96 110 82"/>
+        <path d="M622 250 C640 210 604 190 622 150 C636 118 610 96 570 82"/>
+      </g>
+      <path d="M110 250 V112 Q110 40 340 40 Q570 40 570 112 V250" fill="none" stroke="#b8923a" stroke-width="2.5"/>
+      <path d="M122 250 V116 Q122 54 340 54 Q558 54 558 116 V250" fill="none" stroke="#b8923a" stroke-width="1"/>
+      <g fill="#4f7a4a" stroke="#2f5230" stroke-width="0.8">
+        <use href="#hoja" transform="translate(58 152) rotate(-60) scale(1.1)"/>
+        <use href="#hoja" transform="translate(66 214) rotate(65) scale(0.9)"/>
+        <use href="#hoja" transform="translate(84 104) rotate(-40) scale(0.9)"/>
+        <use href="#hoja" transform="translate(622 152) rotate(60) scale(1.1)"/>
+        <use href="#hoja" transform="translate(614 214) rotate(-65) scale(0.9)"/>
+        <use href="#hoja" transform="translate(596 104) rotate(40) scale(0.9)"/>
+        <use href="#hoja" transform="translate(152 48) rotate(-20) scale(0.9)"/>
+        <use href="#hoja" transform="translate(528 48) rotate(20) scale(0.9)"/>
+      </g>
+      <g stroke="#4f7a4a" stroke-width="1.5">
+        <use href="#zarcillo" transform="translate(44 186)"/>
+        <use href="#zarcillo" transform="translate(636 186) scale(-1 1)"/>
+        <use href="#zarcillo" transform="translate(238 44) scale(1.2)"/>
+        <use href="#zarcillo" transform="translate(442 44) scale(-1.2 1.2)"/>
+      </g>
+      <g fill="#7a1f2b" stroke="#4a0f18" stroke-width="0.8">
+        <use href="#racimo" transform="translate(112 114)"/>
+        <use href="#racimo" transform="translate(568 114)"/>
+        <use href="#racimo" transform="translate(40 236) scale(0.75)"/>
+        <use href="#racimo" transform="translate(640 236) scale(0.75)"/>
+      </g>
+      <g fill="#f1e6c8"><circle cx="109" cy="112" r="2"/><circle cx="565" cy="112" r="2"/></g>
+      <g fill="#b8923a"><circle cx="112" cy="94" r="3"/><circle cx="568" cy="94" r="3"/></g>
+      <text x="340" y="140" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-style="italic" font-weight="600" font-size="58" fill="#7a1f2b">Ficha de cata</text>
+      <text x="340" y="178" text-anchor="middle" font-family="'Josefin Sans', sans-serif" font-weight="600" font-size="12.5" letter-spacing="5.5" fill="#4f7a4a">CATÁLOGO DE VINOS</text>
+      <g fill="none" stroke="#b8923a" stroke-width="1.5" stroke-linecap="round">
+        <path d="M200 210 C250 203 290 216 328 210"/><path d="M480 210 C430 203 390 216 352 210"/><circle cx="340" cy="210" r="6"/>
+      </g>
+      <g stroke="#b8923a" stroke-width="1.2"><use href="#zarcillo" transform="translate(236 206) scale(0.8)"/><use href="#zarcillo" transform="translate(444 206) scale(-0.8 0.8)"/></g>
+    </svg>
+  </header>
+
+  <form id="formVino" novalidate>
+
+    <!-- I. DATOS -->
+    <section class="seccion">
+      <div class="cab"><div class="medallon">I</div><h2>Datos del vino</h2><div class="linea"></div></div>
+      <div class="cuerpo grid">
+        <label class="campo full"><span class="etiqueta">Nombre del vino</span>
+          <input type="text" name="nombre" placeholder="Ej. Ruppertsberg Riesling Trocken" required>
+          <span class="error" id="errNombre" hidden>Escribe el nombre del vino</span>
+        </label>
+        <label class="campo"><span class="etiqueta">Uva / Varietal</span>
+          <input type="text" name="uva" placeholder="Ej. Riesling">
+        </label>
+        <label class="campo"><span class="etiqueta">Origen</span>
+          <input type="text" name="origen" placeholder="Ej. Pfalz, Alemania">
+        </label>
+        <div class="campo full">
+          <div class="bodega">
+            <label class="campo"><span class="etiqueta">Bodega</span>
+              <input type="text" name="bodega" placeholder="Ej. Bassermann-Jordan">
+            </label>
+            <label class="campo anada"><span class="etiqueta">Añada <small>· año de cosecha</small></span>
+              <input type="number" name="anada" min="1900" max="2100" placeholder="2018">
+            </label>
+          </div>
+        </div>
+        <label class="campo precio"><span class="etiqueta">Precio</span>
+          <input type="number" name="precio" min="0" step="0.01" placeholder="0.00">
+        </label>
+        <div class="campo"><span class="etiqueta">Calificación</span>
+          <div class="hojas" id="hojas" role="radiogroup" aria-label="Calificación"></div>
+        </div>
+      </div>
+    </section>
+
+    <svg class="separador" viewBox="0 0 520 30" aria-hidden="true"><g fill="none" stroke="#b8923a" stroke-width="1.5" stroke-linecap="round"><path d="M20 16 C110 8 180 24 246 16"/><path d="M500 16 C410 8 340 24 274 16"/><circle cx="260" cy="16" r="6"/></g><g stroke="#b8923a" stroke-width="1.2"><use href="#zarcillo" transform="translate(90 12) scale(0.8)"/><use href="#zarcillo" transform="translate(430 12) scale(-0.8 0.8)"/></g></svg>
+
+    <!-- II. TIPO -->
+    <section class="seccion">
+      <div class="cab"><div class="medallon">II</div><h2>Tipo</h2><div class="linea"></div></div>
+      <div class="cuerpo opciones" id="tipos"></div>
+    </section>
+
+    <!-- III. COLOR -->
+    <section class="seccion" style="margin-top:26px">
+      <div class="cab"><div class="medallon">III</div><h2>Color</h2><div class="linea"></div></div>
+      <div class="cuerpo colores" id="colores"></div>
+    </section>
+
+    <svg class="separador" viewBox="0 0 520 30" aria-hidden="true"><g fill="none" stroke="#b8923a" stroke-width="1.5" stroke-linecap="round"><path d="M20 16 C110 8 180 24 246 16"/><path d="M500 16 C410 8 340 24 274 16"/><circle cx="260" cy="16" r="6"/></g><g stroke="#b8923a" stroke-width="1.2"><use href="#zarcillo" transform="translate(90 12) scale(0.8)"/><use href="#zarcillo" transform="translate(430 12) scale(-0.8 0.8)"/></g></svg>
+
+    <!-- IV. GRÁFICOS -->
+    <section class="seccion">
+      <div class="cab"><div class="medallon">IV</div><h2>Gráficos del vino</h2><div class="linea"></div></div>
+      <p class="ayuda">Toca o arrastra sobre cada eje: el centro es «no presente» y el borde es intensidad 5.</p>
+      <div class="cuerpo graficos">
+        <div class="grafico">
+          <h3>Aromas</h3>
+          <svg class="radar" id="radarAromas" viewBox="-70 -6 440 312" aria-label="Gráfico interactivo de aromas"></svg>
+          <p class="pista" id="pistaAromas">Arrastra desde el centro hacia afuera</p>
+          <div class="valores" id="valAromas"></div>
+        </div>
+        <div class="grafico">
+          <h3>Sabores</h3>
+          <svg class="radar" id="radarSabores" viewBox="-70 -6 440 312" aria-label="Gráfico interactivo de sabores"></svg>
+          <p class="pista" id="pistaSabores">Arrastra desde el centro hacia afuera</p>
+          <div class="valores" id="valSabores"></div>
+        </div>
+      </div>
+    </section>
+
+    <svg class="separador" viewBox="0 0 520 30" aria-hidden="true"><g fill="none" stroke="#b8923a" stroke-width="1.5" stroke-linecap="round"><path d="M20 16 C110 8 180 24 246 16"/><path d="M500 16 C410 8 340 24 274 16"/><circle cx="260" cy="16" r="6"/></g><g stroke="#b8923a" stroke-width="1.2"><use href="#zarcillo" transform="translate(90 12) scale(0.8)"/><use href="#zarcillo" transform="translate(430 12) scale(-0.8 0.8)"/></g></svg>
+
+    <!-- V. BARRICA -->
+    <section class="seccion">
+      <div class="cab"><div class="medallon">V</div><h2>Crianza en barrica</h2><div class="linea"></div></div>
+      <div class="cuerpo">
+        <label class="switch"><input type="checkbox" id="barrica"> Tiene crianza en barrica</label>
+        <div id="opcionesBarrica" hidden><div class="opciones" id="notasBarrica"></div></div>
+      </div>
+    </section>
+
+    <!-- VI. NOTAS -->
+    <section class="seccion" style="margin-top:28px">
+      <div class="cab"><div class="medallon">VI</div><h2>Notas</h2><div class="linea"></div></div>
+      <div class="cuerpo">
+        <textarea name="notas" placeholder="Impresiones, maridaje, ocasión…"></textarea>
+      </div>
+    </section>
+
+    <div class="acciones">
+      <button type="submit" class="btn primario" id="btnRegistrar">Registrar vino</button>
+      <button type="button" class="btn secundario" id="btnPDF">Descargar resumen PDF</button>
+      <button type="button" class="btn terciario" id="btnLimpiar">Limpiar ficha</button>
+    </div>
+    <p class="estado" id="estado" role="status"></p>
+  </form>
+
+  <footer class="pie">
+    <svg viewBox="0 0 260 40" aria-hidden="true">
+      <g fill="none" stroke="#4f7a4a" stroke-width="2" stroke-linecap="round"><path d="M20 22 C60 14 90 30 118 22"/><path d="M240 22 C200 14 170 30 142 22"/></g>
+      <g stroke="#4f7a4a" stroke-width="1.2"><use href="#zarcillo" transform="translate(56 18) scale(0.7)"/><use href="#zarcillo" transform="translate(204 18) scale(-0.7 0.7)"/></g>
+      <g fill="#7a1f2b" stroke="#4a0f18" stroke-width="0.8"><use href="#racimo" transform="translate(130 12) scale(0.55)"/></g>
+      <g fill="#4f7a4a" stroke="#2f5230" stroke-width="1.2"><use href="#hoja" transform="translate(116 20) rotate(-70) scale(0.45)"/><use href="#hoja" transform="translate(144 20) rotate(70) scale(0.45)"/></g>
+    </svg>
+  </footer>
+</main>
+
+<!-- INSTAGRAM -->
+<style>
+  .insta{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px 0 18px;padding:14px 18px;background:#2f4a2c;color:#f1ead2;border:2px solid #2f4a2c;box-shadow:inset 0 0 0 3px #2f4a2c,inset 0 0 0 4.5px #b8923a;text-decoration:none;font-family:Federo,serif;font-size:16px;letter-spacing:.1em;transition:background .12s}
+  .insta:hover{background:#7a1f2b}
+  .insta:focus-visible{outline:2px solid #b8923a;outline-offset:3px}
+  .insta svg{width:24px;height:24px;flex:none}
+</style>
+<a class="insta" href="https://instagram.com/jacarandaymadera" target="_blank" rel="noopener">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/>
+    <circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/>
+  </svg>
+  <span>Síguenos en Instagram · @tu_cuenta</span>
+</a>
+
+<div class="aviso" id="aviso"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+// ====== Configuración ======
+// URL de la app web de Apps Script (Implementar → Nueva implementación → App web)
+const URL_SHEETS = 'https://script.google.com/macros/s/AKfycbwl0zUG85AsGeJYhm4LczUrEHNhrrNEkHqHtUJ3EJOTWTVvc6tMWjg1tLE2-jfBqhL9/exec';
+// Debe ser igual a CLAVE en el Apps Script (evita registros de cualquiera que encuentre la URL)
+const CLAVE = 'michis2026';
+
+// ====== Opciones ======
+const TIPOS = ['Tinto','Blanco','Rosado','Espumoso','Otro'];
+const COLORES = [
+  {n:'Teja/Café', c:'#8a4b2a'}, {n:'Granate', c:'#6b0f1a'}, {n:'Púrpura', c:'#4b1340'},
+  {n:'Rojo rubí', c:'#9b111e'}, {n:'Rosado', c:'#e8a0a8'}, {n:'Ámbar', c:'#c9852b'},
+  {n:'Dorado', c:'#d9b44a'}, {n:'Pajizo', c:'#e9dc8c'}, {n:'Transparente', c:'#f6f4ea'}
+];
+const AROMAS = ['Fruta oscura','Fruta tropical','Herbal','Especiado','Floral'];
+const SABORES = ['Tánico','Dulce','Madera','Cuerpo','Mineral','Amargo','Alcohol','Acidez'];
+const BARRICA = ['Maderas','Nueces','Especias','Tostado'];
+
+let calificacion = 0;
+const aromas = Object.fromEntries(AROMAS.map(a => [a, 0]));
+const sabores = Object.fromEntries(SABORES.map(s => [s, 0]));
+
+// "Fruta oscura" -> "fruta_oscura" (nombre de columna en Sheets)
+const clave = t => t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/_$/,'');
+
+// ====== Construir la interfaz ======
+document.getElementById('tipos').innerHTML = TIPOS.map(t =>
+  `<label class="opcion"><input type="radio" name="tipo" value="${t}"><span>${t}</span></label>`).join('');
+document.getElementById('notasBarrica').innerHTML = BARRICA.map(b =>
+  `<label class="opcion"><input type="checkbox" name="barrica_notas" value="${b}"><span>${b}</span></label>`).join('');
+document.getElementById('colores').innerHTML = COLORES.map(c =>
+  `<label class="color"><input type="radio" name="color" value="${c.n}"><i style="background:${c.c}"></i><b>${c.n}</b></label>`).join('');
+
+// calificación con hojas
+const cajaHojas = document.getElementById('hojas');
+function pintarHojas() {
+  cajaHojas.innerHTML = [1,2,3,4,5].map(i =>
+    `<button type="button" class="${i <= calificacion ? 'on' : ''}" data-v="${i}" role="radio" aria-checked="${i === calificacion}" aria-label="${i} de 5">
+      <svg viewBox="-20 -38 40 42"><use href="#hoja" class="h"/></svg></button>`
+  ).join('') + `<small>${calificacion ? calificacion + ' de 5' : 'Sin calificar'}</small>`;
+}
+cajaHojas.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const v = Number(b.dataset.v);
+  calificacion = (calificacion === v) ? 0 : v;
+  pintarHojas();
+});
+pintarHojas();
+
+// ====== Radares interactivos ======
+const RCX = 150, RCY = 150, RR = 100, RMAX = 5;
+const angulo = (i, n) => -Math.PI / 2 + (2 * Math.PI * i) / n;
+const puntoRadar = (i, n, v) => {
+  const a = angulo(i, n);
+  return [RCX + Math.cos(a) * RR * v / RMAX, RCY + Math.sin(a) * RR * v / RMAX];
+};
+
+function crearRadar(idRadar, idPista, idValores, estado) {
+  const radar = document.getElementById(idRadar);
+  const pista = document.getElementById(idPista);
+  const caja = document.getElementById(idValores);
+  const nombres = Object.keys(estado), n = nombres.length;
+  let ejeActivo = -1, arrastrando = false;
+
+  function pintar() {
+    dibujarRadar(radar, nombres, nombres.map(x => estado[x]), ejeActivo);
+    caja.innerHTML = nombres.map(x => `<div><span>${x}</span><b>${estado[x] || '–'}</b></div>`).join('');
+  }
+  function aSVG(e) {
+    const p = radar.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    return p.matrixTransform(radar.getScreenCTM().inverse());
+  }
+  function ejeCercano(dx, dy) {
+    let a = Math.atan2(dy, dx) + Math.PI / 2; if (a < 0) a += 2 * Math.PI;
+    return Math.round(a / (2 * Math.PI / n)) % n;
+  }
+  function aplicar(e, fijar) {
+    const p = aSVG(e), dx = p.x - RCX, dy = p.y - RCY;
+    if (fijar) ejeActivo = ejeCercano(dx, dy);
+    const a = angulo(ejeActivo, n);
+    const proy = dx * Math.cos(a) + dy * Math.sin(a);
+    const nom = nombres[ejeActivo];
+    estado[nom] = Math.max(0, Math.min(RMAX, Math.round(proy / RR * RMAX)));
+    pista.textContent = `${nom}: ${estado[nom] ? estado[nom] + ' de 5' : 'no presente'}`;
+    pintar();
+  }
+  radar.addEventListener('pointerdown', e => { arrastrando = true; radar.setPointerCapture(e.pointerId); aplicar(e, true); });
+  radar.addEventListener('pointermove', e => { if (arrastrando) aplicar(e, false); });
+  const soltar = () => { arrastrando = false; ejeActivo = -1; pintar(); };
+  radar.addEventListener('pointerup', soltar);
+  radar.addEventListener('pointercancel', soltar);
+  pintar();
+  return () => { pista.textContent = 'Arrastra desde el centro hacia afuera'; pintar(); };
+}
+
+function dibujarRadar(svg, etiquetas, valores, activo) {
+  const n = etiquetas.length;
+  let h = `<circle cx="${RCX}" cy="${RCY}" r="${RR + 26}" fill="transparent"/>`;
+  h += `<circle cx="${RCX}" cy="${RCY}" r="${RR + 12}" fill="#eceee0" stroke="#b8923a" stroke-width="1.6"/>`;
+  for (let k = 1; k <= RMAX; k++) {
+    const pts = etiquetas.map((_, i) => puntoRadar(i, n, k).join(',')).join(' ');
+    h += `<polygon points="${pts}" fill="none" stroke="#c9c6ad" stroke-width="1"/>`;
+  }
+  etiquetas.forEach((et, i) => {
+    const [x, y] = puntoRadar(i, n, RMAX);
+    h += `<g class="eje${i === activo ? ' activo' : ''}"><line x1="${RCX}" y1="${RCY}" x2="${x}" y2="${y}" stroke="#c9c6ad"/></g>`;
+  });
+  const pts = valores.map((v, i) => puntoRadar(i, n, v).join(',')).join(' ');
+  h += `<polygon points="${pts}" fill="#7a1f2b" fill-opacity="0.22" stroke="#b8923a" stroke-width="3" stroke-linejoin="round" pointer-events="none"/>`;
+  etiquetas.forEach((et, i) => {
+    for (let k = 1; k <= RMAX; k++) {
+      const [x, y] = puntoRadar(i, n, k);
+      if (k === valores[i]) {
+        h += `<circle cx="${x}" cy="${y}" r="7.5" fill="#7a1f2b" stroke="#4a0f18" stroke-width="0.8"/><circle cx="${x - 2.4}" cy="${y - 2.4}" r="2" fill="#f1e6c8"/>`;
+      } else if (k < valores[i]) {
+        h += `<circle cx="${x}" cy="${y}" r="4" fill="#7a1f2b" stroke="#4a0f18" stroke-width="0.6"/>`;
+      } else {
+        h += `<circle cx="${x}" cy="${y}" r="3.2" fill="#eceee0" stroke="#b9b597" stroke-width="1"/>`;
+      }
+    }
+    const [tx, ty] = puntoRadar(i, n, RMAX + 1.35);
+    const anc = Math.abs(tx - RCX) < 8 ? 'middle' : (tx > RCX ? 'start' : 'end');
+    const color = i === activo ? '#7a1f2b' : '#2a2520';
+    h += `<text x="${tx}" y="${ty + 5}" text-anchor="${anc}" font-family="'Josefin Sans', sans-serif" font-weight="600" font-size="14" fill="${color}">${et}</text>`;
+  });
+  h += `<circle cx="${RCX}" cy="${RCY}" r="3" fill="#2f4a2c"/>`;
+  svg.innerHTML = h;
+}
+
+const repintarAromas = crearRadar('radarAromas', 'pistaAromas', 'valAromas', aromas);
+const repintarSabores = crearRadar('radarSabores', 'pistaSabores', 'valSabores', sabores);
+
+// barrica
+const chkBarrica = document.getElementById('barrica');
+const opcBarrica = document.getElementById('opcionesBarrica');
+chkBarrica.addEventListener('change', () => {
+  opcBarrica.hidden = !chkBarrica.checked;
+  if (!chkBarrica.checked) opcBarrica.querySelectorAll('input').forEach(i => i.checked = false);
+});
+
+// ====== Leer datos ======
+const form = document.getElementById('formVino');
+function leerFormulario() {
+  const f = new FormData(form);
+  const notasBarrica = f.getAll('barrica_notas');
+  const d = {
+    fecha: new Date().toISOString(),
+    nombre: (f.get('nombre') || '').trim(),
+    uva: (f.get('uva') || '').trim(),
+    bodega: (f.get('bodega') || '').trim(),
+    anada: f.get('anada') || '',
+    origen: (f.get('origen') || '').trim(),
+    precio: f.get('precio') || '',
+    calificacion,
+    tipo: f.get('tipo') || '',
+    color: f.get('color') || '',
+  };
+  AROMAS.forEach(a => d['aroma_' + clave(a)] = aromas[a]);
+  SABORES.forEach(s => d['sabor_' + clave(s)] = sabores[s]);
+  d.barrica = chkBarrica.checked;
+  BARRICA.forEach(b => d['barrica_' + clave(b)] = notasBarrica.includes(b));
+  d.notas = (f.get('notas') || '').trim();
+  return d;
+}
+function validar(d) {
+  const err = document.getElementById('errNombre');
+  if (!d.nombre) { err.hidden = false; form.nombre.focus(); return false; }
+  err.hidden = true; return true;
+}
+form.nombre.addEventListener('input', () => document.getElementById('errNombre').hidden = true);
+
+// ====== Enviar a Google Sheets ======
+const estado = document.getElementById('estado');
+function mostrarEstado(msg, tipo) { estado.textContent = msg; estado.className = 'estado ' + (tipo || ''); }
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  const d = leerFormulario();
+  if (!validar(d)) return;
+  if (!URL_SHEETS) { mostrarEstado('Falta configurar la conexión con Google Sheets (URL_SHEETS).', 'mal'); return; }
+  const btn = document.getElementById('btnRegistrar');
+  btn.disabled = true; mostrarEstado('Registrando…');
+  try {
+    // se envía como texto plano para evitar el bloqueo CORS de Apps Script
+    const r = await fetch(URL_SHEETS, { method: 'POST', body: JSON.stringify({ ...d, clave: CLAVE }) });
+    const res = await r.json().catch(() => ({ ok: r.ok }));
+    if (!res.ok) throw new Error(res.error || 'Error al guardar');
+    mostrarEstado('Vino registrado. Puedes descargar su resumen en PDF.', 'ok');
+    avisar('Vino registrado 🍷');
+  } catch (err) {
+    mostrarEstado('No se pudo registrar: ' + err.message, 'mal');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ====== Resumen en PDF ======
+// En la vista previa de Claude las descargas pasan por su propio permiso;
+// en GitHub Pages se descarga directo con jsPDF.
+let descargas = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(x => { descargas = x; }).catch(() => {});
+}
+
+document.getElementById('btnPDF').addEventListener('click', async () => {
+  const d = leerFormulario();
+  if (!validar(d)) return;
+  try {
+    const doc = generarPDF(d);
+    const archivo = 'Resumen de cata - ' + d.nombre.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
+    if (descargas) await descargas.save({ filename: archivo, data: doc.output('blob') });
+    else doc.save(archivo);
+  } catch (err) {
+    if (err && err.code === 'declined') return;
+    mostrarEstado('No se pudo crear el PDF: ' + (err.message || err.code), 'mal');
+  }
+});
+
+function generarPDF(d) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+  const W = 612, H = 792, M = 54;
+  const GRANATE = '#7a1f2b', ORO = '#b8923a', VERDE = '#2f4a2c', HOJA = '#5e8a4e', GRIS = '#6a6a58', TINTA = '#2a2520';
+  const opac = o => { try { doc.setGState(new doc.GState({ opacity: o })); } catch (_) {} };
+
+  // fondo y marco sencillo
+  doc.setFillColor('#f7f7ef'); doc.rect(0, 0, W, H, 'F');
+  doc.setDrawColor(ORO); doc.setLineWidth(1.2); doc.roundedRect(24, 24, W - 48, H - 48, 6, 6, 'S');
+  doc.setDrawColor(HOJA); doc.setLineWidth(0.4); doc.roundedRect(30, 30, W - 60, H - 60, 4, 4, 'S');
+
+  // racimito en las esquinas
+  const racimo = (x, y, s) => {
+    doc.setFillColor(GRANATE); doc.setDrawColor('#4a0f18'); doc.setLineWidth(0.4);
+    [[-1,0],[1,0],[0,1.7]].forEach(([a, b]) => doc.circle(x + a * 3.4 * s, y + b * 3.4 * s, 3.2 * s, 'FD'));
+    doc.setDrawColor(HOJA); doc.setLineWidth(0.8); doc.line(x, y - 3 * s, x + 2 * s, y - 8 * s);
+  };
+  racimo(44, 46, 1); racimo(W - 44, 46, 1); racimo(44, H - 52, 1); racimo(W - 44, H - 52, 1);
+
+  // encabezado
+  doc.setFont('times', 'bolditalic'); doc.setFontSize(28); doc.setTextColor(GRANATE);
+  doc.text('Resumen de cata', M, 84);
+  const fecha = new Date(d.fecha).toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(GRIS);
+  doc.text(fecha, W - M, 84, { align: 'right' });
+  doc.setDrawColor(VERDE); doc.setLineWidth(0.8); doc.line(M, 98, W / 2 - 10, 98); doc.line(W / 2 + 10, 98, W - M, 98);
+  doc.setFillColor(ORO); doc.circle(W / 2, 98, 3.5, 'F');
+
+  // nombre y datos
+  doc.setFont('times', 'bold'); doc.setFontSize(21); doc.setTextColor(TINTA);
+  const nombre = doc.splitTextToSize(d.nombre, W - 2 * M);
+  doc.text(nombre[0], M, 132);
+  const detalle = [d.uva, [d.bodega, d.anada].filter(Boolean).join(' '), d.origen].filter(Boolean).join('  ·  ');
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(10.5); doc.setTextColor(GRIS);
+  if (detalle) doc.text(doc.splitTextToSize(detalle, W - 2 * M)[0], M, 150);
+
+  // cuatro casillas: tipo, color, precio, calificación
+  const cajas = ['Tipo', 'Color', 'Precio', 'Calificación'];
+  const bw = (W - 2 * M - 3 * 12) / 4, by = 168, bh = 50;
+  cajas.forEach((t, i) => {
+    const x = M + i * (bw + 12);
+    doc.setFillColor('#eceee0'); doc.setDrawColor(ORO); doc.setLineWidth(0.8);
+    doc.roundedRect(x, by, bw, bh, 4, 4, 'FD');
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7); doc.setTextColor(VERDE);
+    doc.text(t.toUpperCase(), x + 10, by + 15, { charSpace: 1.2 });
+    doc.setFont('times', 'normal'); doc.setFontSize(13); doc.setTextColor(TINTA);
+    if (t === 'Tipo') doc.text(d.tipo || '—', x + 10, by + 36);
+    if (t === 'Precio') doc.text(d.precio ? '$' + Number(d.precio).toLocaleString('es-MX', { minimumFractionDigits: 2 }) : '—', x + 10, by + 36);
+    if (t === 'Color') {
+      const c = COLORES.find(c => c.n === d.color);
+      if (c) { doc.setFillColor(c.c); doc.setDrawColor(VERDE); doc.setLineWidth(0.6); doc.circle(x + 17, by + 32, 6.5, 'FD'); doc.text(c.n, x + 29, by + 36); }
+      else doc.text('—', x + 10, by + 36);
+    }
+    if (t === 'Calificación') {
+      for (let k = 0; k < 5; k++) {
+        const cx = x + 16 + k * 17, cy = by + 32;
+        doc.setDrawColor(GRANATE); doc.setLineWidth(0.8);
+        if (k < d.calificacion) { doc.setFillColor(GRANATE); doc.circle(cx, cy, 5.5, 'FD'); }
+        else doc.circle(cx, cy, 5.5, 'S');
+      }
+    }
+  });
+
+  // radares
+  const radarPDF = (titulo, nombres, prefijo, cx, cy, r) => {
+    doc.setFont('times', 'italic'); doc.setFontSize(15); doc.setTextColor(GRANATE);
+    doc.text(titulo, cx, cy - r - 30, { align: 'center' });
+    const n = nombres.length;
+    const pt = (i, v) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + Math.cos(a) * r * v / 5, cy + Math.sin(a) * r * v / 5]; };
+    doc.setDrawColor(ORO); doc.setLineWidth(1); doc.circle(cx, cy, r + 8, 'S');
+    doc.setDrawColor('#c9c6ad'); doc.setLineWidth(0.5);
+    for (let k = 1; k <= 5; k++) {
+      for (let i = 0; i < n; i++) { const [x1, y1] = pt(i, k), [x2, y2] = pt((i + 1) % n, k); doc.line(x1, y1, x2, y2); }
+    }
+    for (let i = 0; i < n; i++) { const [x, y] = pt(i, 5); doc.line(cx, cy, x, y); }
+    const vals = nombres.map(nm => d[prefijo + clave(nm)] || 0);
+    if (vals.some(v => v > 0)) {
+      const ps = vals.map((v, i) => pt(i, v));
+      const deltas = ps.slice(1).map((p, i) => [p[0] - ps[i][0], p[1] - ps[i][1]]);
+      doc.setFillColor(GRANATE); opac(0.25);
+      doc.lines(deltas, ps[0][0], ps[0][1], [1, 1], 'F', true);
+      opac(1);
+      doc.setDrawColor(ORO); doc.setLineWidth(1.6);
+      doc.lines(deltas, ps[0][0], ps[0][1], [1, 1], 'S', true);
+      doc.setFillColor(GRANATE);
+      ps.forEach((p, i) => { if (vals[i] > 0) doc.circle(p[0], p[1], 2.8, 'F'); });
+    }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(TINTA);
+    nombres.forEach((nm, i) => {
+      const [x, y] = pt(i, 6.3);
+      const al = Math.abs(x - cx) < 4 ? 'center' : (x > cx ? 'left' : 'right');
+      doc.text(nm + (vals[i] ? '  ' + vals[i] : ''), x, y + 3, { align: al });
+    });
+  };
+  radarPDF('Aromas', AROMAS, 'aroma_', 174, 352, 78);
+  radarPDF('Sabores', SABORES, 'sabor_', W - 174, 352, 78);
+
+  // barrica
+  let y = 484;
+  const subtitulo = (t, yy) => {
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(VERDE);
+    doc.text(t.toUpperCase(), M, yy, { charSpace: 1.4 });
+    doc.setDrawColor(ORO); doc.setLineWidth(0.5); doc.line(M, yy + 5, W - M, yy + 5);
+  };
+  subtitulo('Crianza en barrica', y);
+  const notasB = BARRICA.filter(b => d['barrica_' + clave(b)]);
+  doc.setFont('times', 'normal'); doc.setFontSize(12); doc.setTextColor(TINTA);
+  doc.text(d.barrica ? 'Sí' + (notasB.length ? ' — ' + notasB.join(', ') : '') : 'No', M, y + 24);
+
+  // notas
+  y = 536;
+  subtitulo('Notas de cata', y);
+  doc.setFont('times', 'normal'); doc.setFontSize(11.5); doc.setTextColor(TINTA);
+  const lineas = doc.splitTextToSize(d.notas || 'Sin notas.', W - 2 * M);
+  const max = Math.floor((H - 120 - (y + 22)) / 15);
+  doc.text(lineas.slice(0, max), M, y + 24, { lineHeightFactor: 1.3 });
+
+  // pie
+  doc.setDrawColor(HOJA); doc.setLineWidth(0.6);
+  doc.line(W / 2 - 110, H - 66, W / 2 - 14, H - 66); doc.line(W / 2 + 14, H - 66, W / 2 + 110, H - 66);
+  racimo(W / 2, H - 70, 0.9);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(GRIS);
+  doc.text('Ficha de cata · resumen generado el ' + fecha, W / 2, H - 46, { align: 'center' });
+  return doc;
+}
+
+// ====== Limpiar ======
+document.getElementById('btnLimpiar').addEventListener('click', () => {
+  form.reset();
+  calificacion = 0; pintarHojas();
+  AROMAS.forEach(a => aromas[a] = 0); repintarAromas();
+  SABORES.forEach(s => sabores[s] = 0); repintarSabores();
+  opcBarrica.hidden = true;
+  document.getElementById('errNombre').hidden = true;
+  mostrarEstado('');
+});
+
+function avisar(msg) {
+  const a = document.getElementById('aviso');
+  a.textContent = msg; a.classList.add('ver');
+  clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove('ver'), 2400);
+}
+</script>
+</body>
+</html>
